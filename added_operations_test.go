@@ -20,6 +20,15 @@ func TestAddedOperations(t *testing.T) {
 		method, path, query, body string
 		call                      func() error
 	}{
+		{"GET", "/v1/connections/con_1/child_accounts", "", "", func() error { _, err := c.Connections.ChildAccounts(ctx, "con_1"); return err }},
+		{"POST", "/v1/connections/con_1/child_accounts/connect", "", `{"accounts":["p1",{"id":"p2"}]}`, func() error {
+			_, err := c.Connections.ConnectChildAccounts(ctx, "con_1", ConnectionsConnectChildAccountsParams{Accounts: []interface{}{"p1", map[string]string{"id": "p2"}}})
+			return err
+		}},
+		{"POST", "/v1/connections/con_1/dpop_proof", "", `{"method":"GET","url":"https://pds.example.com/xrpc/x","nonce":"n1"}`, func() error {
+			_, err := c.Connections.DpopProof(ctx, "con_1", ConnectionsDpopProofParams{Method: "GET", URL: "https://pds.example.com/xrpc/x", Nonce: "n1"})
+			return err
+		}},
 		{"POST", "/v1/instance/move_origin", "", moveBody, func() error { _, err := c.Instance.MoveOrigin(ctx, move); return err }},
 		{"GET", "/v1/instance/connections", "", "", func() error { _, err := c.Instance.Connections(ctx); return err }},
 		{"GET", "/v1/instance/integrations/chatly", "", "", func() error { _, err := c.Instance.ChatlyIntegration(ctx); return err }},

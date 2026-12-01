@@ -152,6 +152,105 @@ func (s *ConnectionsService) Revoke(ctx context.Context, id string, params map[s
 	return out, s.client.do(ctx, "POST", "/v1/connections/"+url.PathEscape(id)+"/revoke", nil, params, &out, opts...)
 }
 
+// ConnectionsChildAccount is one provider account (a Facebook Page, a LinkedIn organization page)
+// that one consent reaches.
+type ConnectionsChildAccount struct {
+	Object     string  `json:"object"`
+	ID         string  `json:"id"`
+	Name       string  `json:"name"`
+	PictureURL *string `json:"picture_url,omitempty"`
+	// "own" when the account brings its own token, "shared" when it uses the parent's.
+	Token string `json:"token"`
+	// Facts kept on the child connection, such as instagram_business_account_id.
+	Metadata map[string]string `json:"metadata"`
+	// The owner's existing connection for this account, or nil.
+	ConnectionID *string `json:"connection_id"`
+}
+
+// ConnectionsChildAccountsResult is the response of ConnectionsService.ChildAccounts.
+type ConnectionsChildAccountsResult struct {
+	Object             string `json:"object"`
+	ParentConnectionID string `json:"parent_connection_id"`
+	// What the provider calls one account: Page, organization page.
+	AccountLabel string                    `json:"account_label"`
+	Data         []ConnectionsChildAccount `json:"data"`
+	HasMore      bool                      `json:"has_more"`
+}
+
+// ConnectionsConnectChildAccountsParams is the body of ConnectionsService.ConnectChildAccounts.
+type ConnectionsConnectChildAccountsParams struct {
+	// 1 to 50 account ids from ChildAccounts: each a string id or an object {"id": "..."}.
+	Accounts []interface{} `json:"accounts"`
+}
+
+// ConnectionsConnectedChildAccount is a connection made (or updated) for one picked account.
+type ConnectionsConnectedChildAccount struct {
+	ConnectionsCreateResult
+	// False when the account already had a connection and it was updated.
+	Created bool `json:"created"`
+}
+
+// ConnectionsConnectChildAccountsResult is the response of ConnectionsService.ConnectChildAccounts.
+type ConnectionsConnectChildAccountsResult struct {
+	Object             string                             `json:"object"`
+	ParentConnectionID string                             `json:"parent_connection_id"`
+	Data               []ConnectionsConnectedChildAccount `json:"data"`
+	HasMore            bool                               `json:"has_more"`
+}
+
+// ConnectionsDpopProofParams is the body of ConnectionsService.DpopProof.
+type ConnectionsDpopProofParams struct {
+	// HTTP method of the request the proof is for.
+	Method string `json:"method"`
+	// Absolute URL of the request the proof is for.
+	URL string `json:"url"`
+	// Server-issued DPoP nonce, when the resource server demanded one.
+	Nonce string `json:"nonce,omitempty"`
+}
+
+// ConnectionsDpopProofResult is the response of ConnectionsService.DpopProof.
+type ConnectionsDpopProofResult struct {
+	Object       string `json:"object"`
+	ConnectionID string `json:"connection_id"`
+	// The DPoP proof JWT: send it as the DPoP header.
+	Dpop        string `json:"dpop"`
+	AccessToken string `json:"access_token"`
+	TokenType   string `json:"token_type"`
+	// The full `DPoP <token>` Authorization header value.
+	Authorization string `json:"authorization"`
+	Method        string `json:"method"`
+	URL           string `json:"url"`
+	// Epoch milliseconds, or nil when unknown.
+	ExpiresAt *int64 `json:"expires_at"`
+}
+
+// ChildAccounts: One consent, many accounts: list the accounts the connection's grant reaches
+// (Facebook Pages with their linked Instagram account, LinkedIn organization pages) so the owner
+// can pick which to connect. Tokens are never returned. Needs oauth_tokens:read.
+// GET /v1/connections/{id}/child_accounts.
+func (s *ConnectionsService) ChildAccounts(ctx context.Context, id string) (*ConnectionsChildAccountsResult, error) {
+	out := &ConnectionsChildAccountsResult{}
+	return out, s.client.do(ctx, "GET", "/v1/connections/"+url.PathEscape(id)+"/child_accounts", nil, nil, out)
+}
+
+// ConnectChildAccounts: Make one connection per picked account of the grant (1 to 50 ids from
+// ChildAccounts). An account that is already connected for the owner has its token replaced in
+// place. 400 for an id the grant does not reach (nothing is created then). Needs oauth_tokens:read
+// and organizations:write.
+// POST /v1/connections/{id}/child_accounts/connect.
+func (s *ConnectionsService) ConnectChildAccounts(ctx context.Context, id string, params ConnectionsConnectChildAccountsParams, opts ...RequestOption) (*ConnectionsConnectChildAccountsResult, error) {
+	out := &ConnectionsConnectChildAccountsResult{}
+	return out, s.client.do(ctx, "POST", "/v1/connections/"+url.PathEscape(id)+"/child_accounts/connect", nil, params, out, opts...)
+}
+
+// DpopProof: Mint a DPoP proof for a Bluesky (atproto) connection so you can call its PDS
+// directly; the private key never leaves Atlas. Needs connections:token.
+// POST /v1/connections/{id}/dpop_proof.
+func (s *ConnectionsService) DpopProof(ctx context.Context, id string, params ConnectionsDpopProofParams, opts ...RequestOption) (*ConnectionsDpopProofResult, error) {
+	out := &ConnectionsDpopProofResult{}
+	return out, s.client.do(ctx, "POST", "/v1/connections/"+url.PathEscape(id)+"/dpop_proof", nil, params, out, opts...)
+}
+
 // Oauth1Sign: Have Atlas sign a request with an oauth1 connection (NetSuite token-based
 // authentication: HMAC-SHA256 with the realm; X Ads and other three-legged providers: HMAC-SHA1)
 // and return the `Authorization: OAuth ...` header. The consumer and token secrets never leave

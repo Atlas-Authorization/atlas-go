@@ -4,6 +4,12 @@ All notable changes to `atlas-go` are documented here. Go modules are versioned
 by git tag: tag a release `vX.Y.Z` (and `gin/vX.Y.Z`, `echo/vX.Y.Z` for the
 middleware modules) to match an entry below.
 
+## 0.30.0 — 2026-12-01
+
+### Added
+
+- Connections: `ChildAccounts` / `ConnectChildAccounts` (one consent, many accounts: Facebook Pages, LinkedIn organization pages) and `DpopProof` (a DPoP proof for atproto connections; the key stays in Atlas).
+
 ## 0.29.0 — 2026-11-26
 
 ### Added
