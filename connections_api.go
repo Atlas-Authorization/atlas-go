@@ -163,6 +163,10 @@ type ConnectionsChildAccount struct {
 	Token string `json:"token"`
 	// Facts kept on the child connection, such as instagram_business_account_id.
 	Metadata map[string]string `json:"metadata"`
+	// The account's handle where the provider says (a Facebook Page username).
+	Username *string `json:"username,omitempty"`
+	// The account's follower count where the provider says (a Facebook Page).
+	FollowersCount *int `json:"followers_count,omitempty"`
 	// The owner's existing connection for this account, or nil.
 	ConnectionID *string `json:"connection_id"`
 }
